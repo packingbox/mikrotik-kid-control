@@ -31,7 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.kidcontrol.domain.model.KidDevice
 import com.example.kidcontrol.domain.model.KidUserState
 
 @Composable
@@ -146,17 +148,19 @@ fun KidUserCard(
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Column {
+                                Column(modifier = Modifier.padding(end = 8.dp)) {
                                     Text(
                                         text = device.displayName,
-                                        style = MaterialTheme.typography.bodyMedium
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = listOf(device.ipAddress, device.macAddress)
-                                            .filter { it.isNotBlank() }
-                                            .joinToString(" · "),
+                                        text = formatDeviceSubtitle(device),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -242,6 +246,32 @@ fun KidUserCard(
             }
         }
     }
+}
+
+private fun formatDeviceSubtitle(device: KidDevice): String {
+    val addresses = device.ipAddress
+        .split(",")
+        .map { it.trim() }
+        .filter { it.isNotBlank() }
+
+    val ipv4 = addresses.filterNot { it.contains(":") }
+    val ipv6Count = addresses.count { it.contains(":") }
+
+    val parts = buildList {
+        when {
+            ipv4.isNotEmpty() -> {
+                add(ipv4.first())
+                if (ipv6Count > 0) add("IPv6×$ipv6Count")
+            }
+            ipv6Count > 0 -> {
+                add("IPv6×$ipv6Count")
+            }
+        }
+        if (device.macAddress.isNotBlank()) {
+            add(device.macAddress)
+        }
+    }
+    return parts.joinToString(" · ")
 }
 
 private fun formatSeconds(totalSeconds: Long): String {
